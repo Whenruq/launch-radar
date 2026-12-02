@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch Radar — tokenless protocols, ranked by launch signals</title>
+<meta name="description" content="A dark little radar that ranks crypto protocols without a token by how close they look to a launch, using free public DefiLlama data.">
+<style>
+  :root {
+    --bg: #0a0812;
+    --bg2: #150b24;
+    --panel: #17102a;
+    --line: #2c1f47;
+    --text: #efe9dc;
+    --muted: #a79fc0;
+    --orange: #ff7a3c;
+    --amber: #ffb35c;
+    --green: #5fd68a;
+    --red: #ff6b6b;
+    --ghost: #cfc8ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1100px 500px at 85% -10%, rgba(255,122,60,0.14), transparent 60%),
+      radial-gradient(900px 600px at -10% 10%, rgba(109,74,255,0.16), transparent 60%),
+      linear-gradient(180deg, var(--bg2), var(--bg) 420px);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 18px 48px; }
+  header { position: relative; padding-right: 92px; }
+  .moon {
+    position: absolute; top: 2px; right: 6px; width: 72px; height: 72px;
+    filter: drop-shadow(0 0 14px rgba(255,179,92,0.45));
+  }
+  h1 {
+    margin: 0; font-size: clamp(30px, 6vw, 44px); letter-spacing: 0.03em;
+    color: var(--orange); text-shadow: 0 0 22px rgba(255,122,60,0.35);
+  }
+  .tagline { color: var(--ghost); font-size: 16px; margin: 8px 0 0; max-width: 620px; line-height: 1.55; }
+  .stats {
+    display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 6px;
+  }
+  .stat {
+    background: rgba(23,16,42,0.85); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 14px; min-width: 140px;
+  }
+  .stat b { display: block; font-size: 20px; color: var(--amber); }
+  .stat span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .tablebox {
+    margin-top: 18px; background: rgba(23,16,42,0.72);
+    border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 14px; }
+  thead th {
+    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--muted); padding: 12px 12px 10px; border-bottom: 1px solid var(--line);
+    background: rgba(10,8,18,0.55); white-space: nowrap;
+  }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid rgba(44,31,71,0.55); vertical-align: middle; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,122,60,0.05); }
+  .rank { color: var(--amber); font-weight: 700; width: 36px; }
+  .proto { display: flex; align-items: center; gap: 10px; }
+  .proto img { width: 26px; height: 26px; border-radius: 50%; background: #241845; flex: none; }
+  .proto .name { font-weight: 600; }
+  .proto .cat { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  th.num { text-align: right; }
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+  .na { color: var(--muted); }
+  .score { color: var(--amber); font-weight: 700; }
+  .model-line {
+    margin: 16px 2px 0; color: var(--ghost); font-size: 14px; line-height: 1.6; max-width: 760px;
+  }
+  .model-line b { color: var(--amber); }
+  details {
+    margin-top: 14px; background: rgba(23,16,42,0.72); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 16px; max-width: 760px;
+  }
+  summary { cursor: pointer; color: var(--amber); font-weight: 600; }
+  details p, details li { color: var(--muted); font-size: 13.5px; line-height: 1.65; }
+  details code { color: var(--ghost); background: rgba(10,8,18,0.6); padding: 1px 6px; border-radius: 5px; }
+  .status { padding: 34px 18px; text-align: center; color: var(--muted); font-size: 15px; }
+  .status .pulse { display: inline-block; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
+  footer { margin-top: 30px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+  footer a { color: var(--amber); }
+  .bats { position: absolute; top: 74px; right: 84px; opacity: 0.5; }
+  @media (max-width: 560px) {
+    header { padding-right: 64px; }
+    .moon { width: 52px; height: 52px; }
+    .bats { display: none; }
+    .stat { min-width: 118px; flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg class="moon" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="34" fill="#ffb35c"/>
+      <circle cx="40" cy="42" r="6" fill="#f29a44"/>
+      <circle cx="60" cy="58" r="4.5" fill="#f29a44"/>
+      <circle cx="55" cy="36" r="3" fill="#f29a44"/>
+    </svg>
+    <svg class="bats" width="86" height="30" viewBox="0 0 86 30" aria-hidden="true">
+      <path d="M6 14 Q13 6 20 13 Q27 6 34 14 Q27 16 24 21 Q20 17 16 21 Q13 16 6 14Z" fill="#0a0812" stroke="#4a3a75" stroke-width="1"/>
+      <path d="M48 8 Q54 2 60 7 Q66 2 72 8 Q66 10 63 14 Q60 11 57 14 Q54 10 48 8Z" fill="#0a0812" stroke="#4a3a75" stroke-width="1"/>
+    </svg>
+    <h1>Launch Radar</h1>
+    <p class="tagline">Protocols that have not launched a token yet, ranked by the public signals that a launch is getting close. The radar sweeps the graveyard so you do not have to.</p>
+  </header>
+
+  <div class="stats" id="stats" hidden>
+    <div class="stat"><b id="stat-total">–</b><span>protocols scanned</span></div>
+    <div class="stat"><b id="stat-tokenless">–</b><span>tokenless, TVL above zero</span></div>
+    <div class="stat"><b id="stat-shown">–</b><span>on the board</span></div>
+  </div>
+
+  <div class="tablebox">
+    <div class="status" id="status"><span class="pulse">Sweeping the graveyard for fresh signals…</span></div>
+    <div class="scroll">
+      <table id="board" hidden>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Protocol</th>
+            <th>Chain</th>
+            <th class="num">TVL</th>
+            <th class="num">7 day change</th>
+            <th class="num">Age</th>
+            <th class="num">Launch score</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="model-line" id="model-line" hidden>
+    The score is <b>TVL, weighted by category, nudged by 7 day growth, and lifted as a protocol ages</b> —
+    big, growing, established projects that still have no token float to the top.
+  </p>
+
+  <details id="how" hidden>
+    <summary>How the score works</summary>
+    <p>Every number on this page comes from one transparent formula, written down in the project spec before any code:</p>
+    <p><code>score = TVL × category multiple × growth factor × maturity factor</code></p>
+    <ul>
+      <li><b>Category multiple</b> (0.05 to 4): categories that commonly launch tokens, like launchpads, derivatives and DEXs, weigh more. Centralised exchanges, bridges and chains weigh almost nothing, because a token launch is not their next move.</li>
+      <li><b>Growth factor</b>: the 7 day TVL change, clamped between −50% and +100%, weighted 0.6. Missing data counts as flat.</li>
+      <li><b>Maturity factor</b>: protocol age in days, saturating at 1,460 days, lifting the score from 0.55 up to 1.00. Unknown age counts as brand new.</li>
+      <li><b>Tokenless</b> means DefiLlama shows no token symbol and no CoinGecko id. One missing field alone is not enough, because that sweeps in projects that already have a token.</li>
+    </ul>
+    <p>The model is deterministic: same input data, same board, every time. It is a signal sorter, not financial advice.</p>
+  </details>
+
+  <footer>
+    Data: <a href="https://defillama.com" rel="noopener">DefiLlama</a> public API, fetched live in your browser. No wallet, no accounts, no paid data.<br>
+    Built for Kiroween 2026, Costume Contest category. Spec first, code second — see the <code>.kiro</code> folder in the repository.
+  </footer>
+</div>
+
+<script type="module">
+import { rankProtocols, isTokenless } from "./score.mjs";
+
+const API_URL = "https://api.llama.fi/protocols";
+const BOARD_SIZE = 25;
+
+const statusEl = document.getElementById("status");
+const boardEl = document.getElementById("board");
+const rowsEl = document.getElementById("rows");
+const statsEl = document.getElementById("stats");
+const modelLineEl = document.getElementById("model-line");
+const howEl = document.getElementById("how");
+
+function money(v) {
+  if (v >= 1e9) return "$" + (v / 1e9).toFixed(2) + "B";
+  if (v >= 1e6) return "$" + (v / 1e6).toFixed(1) + "M";
+  if (v >= 1e3) return "$" + (v / 1e3).toFixed(1) + "K";
+  return "$" + v.toFixed(0);
+}
+
+function changeCell(p) {
+  if (p.change_7d === null || p.change_7d === undefined) {
+    return '<span class="na">n/a</span>';
+  }
+  const v = p.change_7d;
+  const cls = v > 0 ? "up" : v < 0 ? "down" : "na";
+  const sign = v > 0 ? "+" : "";
+  return `<span class="${cls}">${sign}${v.toFixed(1)}%</span>`;
+}
+
+function ageCell(p) {
+  if (p.ageDays === null) return '<span class="na">unknown</span>';
+  if (p.ageDays >= 365) return (p.ageDays / 365).toFixed(1) + " yrs";
+  return p.ageDays + " days";
+}
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+async function load() {
+  try {
+    const res = await fetch(API_URL);
+    if (!res.ok) throw new Error("DefiLlama answered " + res.status);
+    const protocols = await res.json();
+    const nowSec = Math.floor(Date.now() / 1000);
+    const board = rankProtocols(protocols, nowSec, BOARD_SIZE);
+    const tokenlessCount = protocols.filter(
+      (p) => isTokenless(p) && typeof p.tvl === "number" && p.tvl > 0
+    ).length;
+
+    document.getElementById("stat-total").textContent = protocols.length.toLocaleString("en-US");
+    document.getElementById("stat-tokenless").textContent = tokenlessCount.toLocaleString("en-US");
+    document.getElementById("stat-shown").textContent = board.length;
+    statsEl.hidden = false;
+
+    rowsEl.innerHTML = board.map((p, i) => `
+      <tr>
+        <td class="rank">${i + 1}</td>
+        <td>
+          <div class="proto">
+            ${p.logo ? `<img src="${escapeHtml(p.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+            <span><span class="name">${escapeHtml(p.name)}</span><span class="cat">${escapeHtml(p.category)}</span></span>
+          </div>
+        </td>
+        <td>${escapeHtml(p.chain)}</td>
+        <td class="num">${money(p.tvl)}</td>
+        <td class="num">${changeCell(p)}</td>
+        <td class="num">${ageCell(p)}</td>
+        <td class="num score">${money(p.score)}</td>
+      </tr>`).join("");
+
+    statusEl.hidden = true;
+    boardEl.hidden = false;
+    modelLineEl.hidden = false;
+    howEl.hidden = false;
+  } catch (err) {
+    statusEl.innerHTML =
+      "The radar could not reach DefiLlama just now (" + escapeHtml(err.message) +
+      "). Check your connection and reload the page.";
+  }
+}
+
+load();
+</script>
+</body>
+</html>

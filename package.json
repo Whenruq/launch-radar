@@ -1,0 +1,1 @@
+{"description":"Pre-launch token radar dashboard built with Kiro for Kiroween 2026","name":"launch-radar","private":true,"scripts":{"start":"node src/server.mjs"},"type":"module","version":"0.1.0"}
